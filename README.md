@@ -8,6 +8,10 @@ The project utilizes Svelte 5, D3.js, and Augmented Reality (AR) to visualize th
 
 ---
 
+> ✨ **New:** [Rāgamālā Next](next/README.md) is a redesigned companion site with a live sound engine, a playable swara keyboard, a family garland, a music room and a single AR lens for every painting. It lives in `next/` and deploys to `/ragamala2/next/`. This original site is unchanged.
+
+---
+
 ## 🛠 Developer Quickstart
 
 ### Prerequisites

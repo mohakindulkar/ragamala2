@@ -1,0 +1,30 @@
+{
+  "name": "ragamala-next",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync || echo ''",
+    "media": "bash scripts/optimize-media.sh",
+    "check": "svelte-kit sync && svelte-check"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.50.2",
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "svelte": "^5.51.0",
+    "svelte-check": "^4.3.6",
+    "vite": "^7.3.1"
+  },
+  "dependencies": {
+    "@fontsource/rozha-one": "^5.3.1",
+    "@fontsource/tiro-devanagari-hindi": "^5.3.1",
+    "@fontsource/tiro-devanagari-sanskrit": "^5.3.1",
+    "mind-ar": "^1.2.5",
+    "qrcode": "^1.5.4",
+    "three": "^0.161.0"
+  }
+}
