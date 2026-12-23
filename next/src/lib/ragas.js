@@ -20,11 +20,33 @@ const list = [
 	{ json: bhairav, bloom: '#f1f1ec', light: '#8f97c4', season: 'Shishira', english: 'late winter', image: 'shishir', focus: '50%', level: { sitar: 1, flute: 0.52, flute2: 0.7 } }
 ];
 
+const NOTES = /** @type {Record<string, string>} */ ({
+	C: 'Sa', Db: 'komal Re', D: 'Re', Eb: 'komal Ga', E: 'Ga', F: 'Ma', 'F#': 'tivra Ma', G: 'Pa', Ab: 'komal Dha', A: 'Dha', Bb: 'komal Ni', B: 'Ni'
+});
+const TIMES = /** @type {Record<string, string>} */ ({ Midnight: 'at midnight', Evening: 'in the evening', Dawn: 'at dawn', 'Any Time': 'at any time' });
+const sargam = (/** @type {string} */ note) => NOTES[note.replace(/\d/, '')];
+/** The archive's note on how a melody differs from its parent, without the keyboard note names. @param {any} node */
+const change = (node) => {
+	const m = node.musicalMutation;
+	if (!m) return '';
+	if (m.description) return m.description.replace(/ \([A-G][b#]?\d\)/g, '').replace(/\.?$/, '.');
+	return m.tempo ? `Its pace is ${m.tempo}.` : '';
+};
+
 export const RAGAS = list.map(({ json, drum = 'tabla', ...rest }) => ({
 	id: json.name.toLowerCase(),
 	name: json.name,
 	description: json.description,
-	raginis: json.children.map((/** @type {{ name: string }} */ c) => c.name),
+	time: TIMES[json.time],
+	notes: json.musicalDNA.arohana.slice(0, -1).map(sargam).join(', '),
+	vadi: sargam(json.musicalDNA.vadi),
+	/** The raga's five raginis, each with its sons, the ragaputras. */
+	raginis: json.children.map((/** @type {any} */ c) => ({
+		name: /** @type {string} */ (c.name),
+		story: /** @type {string} */ (c.description ?? ''),
+		change: change(c),
+		sons: (c.children ?? []).map((/** @type {any} */ s) => ({ name: /** @type {string} */ (s.name), change: change(s) }))
+	})),
 	drum,
 	...rest
 }));
