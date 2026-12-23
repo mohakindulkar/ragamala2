@@ -4,8 +4,8 @@
 	import { onMount } from 'svelte';
 	import Flora from './Flora.svelte';
 
-	/** @type {{ raga: { id: string, bloom: string, raginis: string[] }, open: boolean }} */
-	let { raga, open } = $props();
+	/** @type {{ raga: { name: string, id: string, bloom: string, raginis: { name: string }[] }, open: boolean, onpick: (name: string) => void }} */
+	let { raga, open, onpick } = $props();
 
 	// In the wall painting's own 1920 by 1034 units, hugging the outside of the arch.
 	const stem = 'M 712 770 C 690 690 722 610 706 520 C 692 430 712 350 704 270 C 712 180 800 100 960 62';
@@ -30,10 +30,17 @@
 		{ x: 700, y: 610, turn: -62, delay: 0.7 },
 		{ x: 702, y: 262, turn: -48, delay: 1.3 }
 	];
+
+	/** Each lotus opens its ragini's story. @param {number} i */
+	const flower = (i) => ({
+		role: 'button', tabindex: open ? 0 : -1, 'aria-label': raga.raginis[i].name,
+		onclick: () => onpick(raga.raginis[i].name),
+		onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onpick(raga.raginis[i].name); } }
+	});
 </script>
 
 <Flora />
-<svg viewBox="0 0 1920 1034" class:open style:--bloom={raga.bloom} role="img" aria-label={open ? `Raginis of ${raga.id}: ${raga.raginis.join(', ')}` : undefined} aria-hidden={!open}>
+<svg viewBox="0 0 1920 1034" class:open style:--bloom={raga.bloom} role="group" aria-label="Raginis of {raga.name}" aria-hidden={!open}>
 	{#each [1, -1] as side}
 		<g transform={side === 1 ? undefined : 'translate(1920 0) scale(-1 1)'}>
 			<path class="stem" d={stem} pathLength="1" bind:this={path} />
@@ -44,20 +51,20 @@
 			{/each}
 			{#each spots as s, i}
 				<g transform="translate({s.x} {s.y}) rotate({s.turn})">
-					<g class="lotus" style:transition-delay="{open ? s.delay : 0}s"><use class="pulse" href="#lotus" x="-48" y="-104" width="96" height="106" /></g>
+					<g class="lotus" {...flower(side === 1 ? i : 4 - i)} style:transition-delay="{open ? s.delay : 0}s"><use class="pulse" href="#lotus" x="-48" y="-104" width="96" height="106" /></g>
 				</g>
 			{/each}
 		</g>
 	{/each}
-	<g transform="translate(960 158)"><g class="lotus" style:transition-delay="{open ? 1.7 : 0}s"><use class="pulse" href="#lotus" x="-54" y="-118" width="108" height="119" /></g></g>
+	<g transform="translate(960 158)"><g class="lotus" {...flower(2)} style:transition-delay="{open ? 1.7 : 0}s"><use class="pulse" href="#lotus" x="-54" y="-118" width="108" height="119" /></g></g>
 
 	{#key raga.id}
 		<g class="names">
-			<text x="628" y="520" text-anchor="end" style:transition-delay="{open ? 1.2 : 0}s">{raga.raginis[0]}</text>
-			<text x="606" y="222" text-anchor="end" style:transition-delay="{open ? 1.7 : 0}s">{raga.raginis[1]}</text>
-			<text x="1030" y="100" style:transition-delay="{open ? 2 : 0}s">{raga.raginis[2]}</text>
-			<text x="1314" y="222" style:transition-delay="{open ? 1.7 : 0}s">{raga.raginis[3]}</text>
-			<text x="1292" y="520" style:transition-delay="{open ? 1.2 : 0}s">{raga.raginis[4]}</text>
+			<text x="628" y="520" text-anchor="end" aria-hidden="true" onclick={() => onpick(raga.raginis[0].name)} style:transition-delay="{open ? 1.2 : 0}s">{raga.raginis[0].name}</text>
+			<text x="606" y="222" text-anchor="end" aria-hidden="true" onclick={() => onpick(raga.raginis[1].name)} style:transition-delay="{open ? 1.7 : 0}s">{raga.raginis[1].name}</text>
+			<text x="1030" y="100" aria-hidden="true" onclick={() => onpick(raga.raginis[2].name)} style:transition-delay="{open ? 2 : 0}s">{raga.raginis[2].name}</text>
+			<text x="1314" y="222" aria-hidden="true" onclick={() => onpick(raga.raginis[3].name)} style:transition-delay="{open ? 1.7 : 0}s">{raga.raginis[3].name}</text>
+			<text x="1292" y="520" aria-hidden="true" onclick={() => onpick(raga.raginis[4].name)} style:transition-delay="{open ? 1.2 : 0}s">{raga.raginis[4].name}</text>
 		</g>
 	{/key}
 </svg>
@@ -72,6 +79,10 @@
 	.open .lotus { scale: 1; transition: scale 0.9s cubic-bezier(0.2, 1.6, 0.4, 1); }
 	/* Blooming is slow and the pulse changes every frame, so they sit on separate elements. */
 	.pulse { scale: calc(1 + var(--level) * 0.25); }
+	.open .lotus, .open .names text { pointer-events: auto; cursor: pointer; }
+	.lotus:hover .pulse { filter: brightness(1.15); }
+	.lotus:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; box-shadow: none; }
+	.names text:hover { fill: var(--lac); }
 	.names text { font: 34px var(--display); fill: var(--ink); paint-order: stroke; stroke: var(--milk); stroke-width: 9px; stroke-linejoin: round; opacity: 0; transition: opacity 0.3s; }
 	.open .names text { opacity: 1; transition: opacity 0.8s; }
 	@media (max-aspect-ratio: 1/1), (max-height: 520px) { .names { display: none; } }

@@ -3,7 +3,7 @@
 One path, three screens. The original site in the repository root is unchanged.
 
 1. **Home** (`/`): turn the season wheel, then go through its middle. Each season belongs to one raga.
-2. **Music room** (`/room/?raga=megh`): tap the painted sitar or flute to hear that raga. The room takes on its light and weather, and a vine blooms with its five raginis. The arrows change the raga.
+2. **Music room** (`/room/?raga=megh`): tap the painted sitar or flute to hear that raga. The room takes on its light and weather, and a vine blooms with its five raginis. "Family tree" unrolls the whole garland: all six ragas, their raginis and ragaputras, with the archive's stories and notes (`src/lib/Family.svelte`). The arrows change the raga.
 3. **Scan** (`/scan/?raga=megh`): open the page on a phone and point it at the painting to see it move.
 
 Movement in the room follows the loudness of the recording. `src/lib/Weather.svelte` draws the seasons, `Vine.svelte` the

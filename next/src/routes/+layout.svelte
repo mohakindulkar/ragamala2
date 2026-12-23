@@ -5,17 +5,20 @@
 	let { children } = $props();
 
 	// Between the music room and the scan page the painting itself travels across.
+	let moving = false;
 	onNavigate((nav) => {
 		const routes = [nav.from?.route.id, nav.to?.route.id];
-		if (!document.startViewTransition || !routes.includes('/scan') || !routes.includes('/room')) return;
+		if (moving || !document.startViewTransition || !routes.includes('/scan') || !routes.includes('/room')) return;
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		moving = true;
 		return new Promise((resolve) => {
 			const change = document.startViewTransition(async () => {
 				resolve();
-				await nav.complete;
+				await nav.complete.catch(() => {}); // Back was pressed before it finished
 				await tick();
 			});
 			change.ready.catch(() => {}); // skipped transitions still navigate
+			change.finished.finally(() => { moving = false; });
 		});
 	});
 </script>

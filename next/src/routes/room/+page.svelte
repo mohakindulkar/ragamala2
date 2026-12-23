@@ -1,11 +1,12 @@
 <script>
 	import { base } from '$app/paths';
 	import { page } from '$app/state';
-	import { afterNavigate, replaceState } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { afterNavigate, pushState, replaceState } from '$app/navigation';
+	import { onMount, tick } from 'svelte';
 	import { cubicInOut } from 'svelte/easing';
 	import { RAGAS, ragaById, ragaForToday } from '$lib/ragas.js';
 	import { media, sound, play, stop, loudness } from '$lib/sound.svelte.js';
+	import Family from '$lib/Family.svelte';
 	import Vine from '$lib/Vine.svelte';
 	import Weather from '$lib/Weather.svelte';
 
@@ -41,13 +42,14 @@
 	const leads = [{ id: 'sitar', label: 'Sitar' }, { id: 'flute', label: 'Flute' }];
 
 	onMount(() => {
-		raga = ragaById(page.url.searchParams.get('raga')) ?? ragaForToday();
+		// Not page.url: after Back it still holds the raga we first came in with.
+		raga = ragaById(new URLSearchParams(location.search).get('raga')) ?? ragaForToday();
 		ready = true;
 		// Everything that moves while a raga plays follows the loudness of the recording.
 		let frame = 0, level = 0, calm = 0, n = 0, lastBurst = 0;
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const tick = () => {
-			frame = requestAnimationFrame(tick);
+		const move = () => {
+			frame = requestAnimationFrame(move);
 			// Every second frame is plenty for a swaying string, and halves the work on phones.
 			if (++n % 2 || (!sound.raga && level < 0.002)) return;
 			const heard = sound.raga ? loudness() : 0;
@@ -69,7 +71,7 @@
 				weather?.burst(box.left + box.width * fx, box.top + box.height * fy, raga.bloom, 5);
 			}
 		};
-		if (!still) tick();
+		if (!still) move();
 		return () => { cancelAnimationFrame(frame); stop(); };
 	});
 
@@ -87,8 +89,29 @@
 		way = dir;
 		fresh = false;
 		raga = r;
-		replaceState(`?raga=${r.id}`, {});
+		replaceState(`?raga=${r.id}`, page.state);
 		if (sound.raga) play(r.id);
+	}
+
+	let ragini = $state('');
+	const family = $derived(!!page.state.family);
+
+	// Rolling the tree up steps back to the address from before; keep it on the raga chosen meanwhile.
+	$effect(() => {
+		const here = `?raga=${raga.id}`;
+		if (ready && !family && location.search !== here) tick().then(() => replaceState(here, {}));
+	});
+
+	/** Unrolls the family tree. It is a history step, so the Back button rolls it up again. @param {string} [name] */
+	function openFamily(name = '') {
+		ragini = name;
+		pushState('', { family: true });
+	}
+
+	/** @param {typeof RAGAS[number]} r @param {string} name */
+	function pick(r, name) {
+		ragini = name;
+		if (r !== raga) turnTo(r, 1);
 	}
 
 	/** @param {'sitar' | 'flute'} lead */
@@ -105,11 +128,11 @@
 {/snippet}
 
 <main bind:this={scene} class:playing={sound.raga} class:entering={!returning} style:--light={raga.light}>
-	<div class="view">
+	<div class="view" inert={family}>
 		<div class="stage">
 			<img class="wall" src={media('img/baithak-bg.webp')} alt="" />
 			<div class="light"></div>
-			<Vine {raga} open={ready && !!sound.raga} />
+			<Vine {raga} open={ready && !!sound.raga} onpick={openFamily} />
 			{#if ready}
 				{#key raga}
 					<div class="folio" class:fresh in:leaf={{ dir: way }} out:leaf={{ dir: -way }}>
@@ -136,10 +159,11 @@
 		<button class="turn prev" onclick={() => turnTo(before, -1)} aria-label="Previous raga, {before.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg></button>
 		<button class="turn next" onclick={() => turnTo(after, 1)} aria-label="Next raga, {after.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg></button>
 
-		<a class="home" href="{base}/">Rāgamālā</a>
+		<a class="tag home" href="{base}/">Rāgamālā</a>
+		<button class="tag tree" onclick={() => openFamily()}>Family tree</button>
 	</div>
 
-	<section class="floor" class:ready>
+	<section class="floor" class:ready inert={family}>
 		<div>
 			{#key raga}
 				<h1>{raga.name}</h1>
@@ -150,18 +174,20 @@
 			{#if sound.failed}
 				The recording didn’t load. Check your connection and tap the instrument again.
 			{:else if sound.raga}
-				<span>Playing {band}. <button class="quiet" onclick={stop}>Stop</button><br /><span class="bloomed">The flowers name its five raginis.</span></span>
+				<span>Playing {band}. <button class="quiet" onclick={stop}>Stop</button><br /><span class="bloomed">Tap a flower to meet a ragini.</span></span>
 			{:else}
 				Tap the sitar or the flute to hear {raga.name}.
 			{/if}
 		</p>
 		<a class="forward" href="{base}/scan/?raga={raga.id}">Scan this painting</a>
 	</section>
+
+	{#if family}<Family {raga} {ragini} onpick={pick} onclose={() => history.back()} />{/if}
 </main>
 
 <style>
 	/* The caption has a fixed height: the room above must never resize with the words below. */
-	main { --floor: 9.25rem; display: grid; grid-template-rows: 1fr var(--floor); height: 100dvh; min-height: 21rem; background: var(--stone); --level: 0; overflow: clip; }
+	main { --floor: 9.25rem; display: grid; grid-template-rows: 1fr var(--floor); height: 100dvh; min-height: 21rem; background: var(--stone); --level: 0; overflow: clip; position: relative; }
 	/* clip, not hidden: focusing an instrument at the edge must not scroll the room sideways. */
 	.view { position: relative; overflow: clip; container-type: size; background: #34411f; }
 
@@ -242,8 +268,10 @@
 	.prev { left: calc(50% - max(13cqw, 28cqh) - 3.25rem); }
 	.next { right: calc(50% - max(13cqw, 28cqh) - 3.25rem); }
 
-	.home { position: absolute; top: 1rem; left: 1rem; padding: 0.3em 0.8em 0.2em; background: var(--haldi); border: 2px solid var(--sindoor); font-family: var(--display); font-size: 1.375rem; line-height: 1.3; text-decoration: none; }
-	.home:hover { background: var(--milk); }
+	.tag { position: absolute; top: 1rem; padding: 0.3em 0.8em 0.2em; background: var(--haldi); border: 2px solid var(--sindoor); font-family: var(--display); font-size: 1.375rem; line-height: 1.3; text-decoration: none; }
+	.home { left: 1rem; }
+	.tree { right: 1rem; }
+	.tag:hover { background: var(--milk); }
 
 	.floor {
 		position: relative; padding: 0 clamp(1.25rem, 3vw, 3rem); overflow: hidden;
