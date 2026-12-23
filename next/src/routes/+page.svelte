@@ -1,80 +1,99 @@
 <script>
 	import { base } from '$app/paths';
+	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { RAGAS, ragaForToday } from '$lib/ragas.js';
 	import { media, sound, playSeason, stop, stopSeason } from '$lib/sound.svelte.js';
+	import Wheel from '$lib/Wheel.svelte';
+	import Weather from '$lib/Weather.svelte';
 
-	let now = $state.raw(RAGAS[0]);
+	let index = $state(0);
 	let ready = $state(false);
+	let diving = $state(false);
+	const now = $derived(RAGAS[index]);
+	const href = $derived(`${base}/room/?raga=${now.id}`);
 
 	onMount(() => {
 		stop();
-		now = ragaForToday();
+		index = RAGAS.indexOf(ragaForToday());
 		ready = true;
+		new Image().src = media('img/baithak-bg.webp'); // so the room is there when we arrive
 		return stopSeason;
 	});
 
-	/** @param {typeof RAGAS[number]} r */
-	function choose(r) {
-		now = r;
-		playSeason(r.season);
+	/** @param {number} i */
+	function turn(i) {
+		index = i;
+		playSeason(RAGAS[i].season);
+	}
+
+	/** Fly through the middle of the wheel, as the original site does. @param {MouseEvent} e */
+	function enter(e) {
+		if (e.ctrlKey || e.metaKey || e.shiftKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		e.preventDefault();
+		if (diving) return;
+		diving = true;
+		setTimeout(() => goto(href), 700);
 	}
 </script>
 
 <svelte:head><title>Rāgamālā, a garland of ragas</title></svelte:head>
 
 <!-- Laid out like the folios themselves: inscription band, painting, vermilion border. -->
-<main class:ready>
+<main class:ready class:diving>
 	<header>
 		<h1>Rāgamālā</h1>
-		<p>Every season has its raga. {now.season}, {now.english}, belongs to {now.name}.</p>
-		<a class="forward" href="{base}/room/?raga={now.id}">Enter the music room</a>
+		<p>Every season has its raga. {now.season}, {now.english}, belongs to {now.name}. Turn the wheel to change the season.</p>
 	</header>
 
 	<div class="painting">
-		{#each RAGAS as r (r.id)}
-			{#if ready && r === now}
-				<img src={media(`img/${r.image}.webp`)} alt="Painting of {r.season}, {r.english}" style:object-position="{r.focus} 35%" />
-			{/if}
-		{/each}
+		{#if ready}
+			{#key index}
+				<div class="season" in:fade={{ duration: 900 }} out:fade={{ duration: 900, delay: 200 }}>
+					<img src={media(`img/${now.image}.webp`)} alt="Painting of {now.season}, {now.english}" style:--focus={now.focus} />
+				</div>
+			{/key}
+			<Weather season={now.season} />
+			<div class="turntable"><Wheel {index} onturn={turn} {href} onenter={enter} /></div>
+		{/if}
 		{#if sound.season}<button class="hush" onclick={stopSeason}>Stop sound</button>{/if}
-	</div>
-
-	<div class="seasons" role="group" aria-label="Choose a season">
-		{#each RAGAS as r (r.id)}
-			<button aria-pressed={ready && r === now} onclick={() => choose(r)}>{r.season}</button>
-		{/each}
 	</div>
 </main>
 
 <style>
 	main {
-		height: 100dvh; min-height: 21rem;
-		display: grid; grid-template-rows: auto 1fr auto;
+		height: 100dvh; min-height: 21rem; overflow: clip;
+		display: grid; grid-template-rows: auto 1fr;
 		background: var(--haldi);
 		border: clamp(8px, 1.2vw, 16px) solid var(--sindoor);
 	}
 	header {
-		display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.75rem clamp(1.25rem, 3.5vw, 3.5rem);
-		padding: clamp(0.9rem, 2.2vh, 1.6rem) clamp(1rem, 2.5vw, 2.5rem);
+		display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 clamp(1.25rem, 3.5vw, 3.5rem);
+		padding: clamp(0.6rem, 1.8vh, 1.3rem) clamp(1rem, 2.5vw, 2.5rem);
 	}
 	h1 { font-size: clamp(3rem, 6vw, 5.75rem); line-height: 1; padding-top: 0.12em; }
-	header p { font-size: clamp(1.125rem, 1.6vw, 1.5rem); max-width: 26em; opacity: 0; }
+	header p { font-size: clamp(1.0625rem, 1.6vw, 1.5rem); max-width: 34em; min-height: 2.9em; align-content: center; opacity: 0; }
 	.ready header p { opacity: 1; }
 
-	.painting { position: relative; min-height: 0; border-block: 3px solid var(--ink); background: #4b5a4a; overflow: hidden; }
-	.painting img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: arrive 0.7s ease-out; }
-	@keyframes arrive { from { opacity: 0; } }
-	.hush { position: absolute; right: 1rem; bottom: 1rem; padding: 0.5em 1em; background: var(--milk); border-radius: 4px; }
+	.painting { position: relative; min-height: 0; border-top: 3px solid var(--ink); background: #4b5a4a; overflow: clip; container-type: size; }
+	.season { position: absolute; inset: 0; }
+	.season img { width: 100%; height: 100%; object-fit: cover; object-position: var(--focus) 35%; animation: drift 26s ease-in-out infinite alternate; }
+	@keyframes drift { from { transform: scale(1.02); } to { transform: scale(1.1) translateX(1.5%); } }
 
-	.seasons { display: grid; grid-template-columns: repeat(6, 1fr); }
-	.seasons button { font-family: var(--display); padding: 0.75rem 0.25rem; font-size: clamp(1.125rem, 1.7vw, 1.5rem); transition: background 0.15s; }
-	.seasons button:hover { background: #e9b94c; }
-	.seasons button[aria-pressed='true'] { background: var(--ink); color: var(--milk); }
-	.seasons button:focus-visible { outline-offset: -4px; box-shadow: none; }
+	.turntable { position: absolute; width: min(92cqh, 46cqw); right: 3cqw; top: 50%; translate: 0 -50%; animation: roll-in 1.5s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+	@keyframes roll-in { from { transform: translateX(70cqw) rotate(200deg); } }
+	.hush { position: absolute; left: 1rem; bottom: 1rem; padding: 0.5em 1em; background: var(--milk); border-radius: 4px; }
 
-	@media (max-width: 900px) and (orientation: portrait) {
-		header { grid-template-columns: 1fr; }
-		.seasons { grid-template-columns: repeat(3, 1fr); }
+	.diving .turntable { transform: scale(9); opacity: 0; transition: transform 0.75s cubic-bezier(0.7, 0, 0.6, 1), opacity 0.25s 0.5s; }
+	.diving .painting { background: var(--ink); }
+	.diving .season, .diving header { opacity: 0; transition: opacity 0.6s; }
+
+	@media (orientation: portrait) {
+		header { grid-template-columns: 1fr; gap: 0.25rem; }
+		.season img { height: 62%; }
+		.painting { background: #2c3626; }
+		.turntable { width: min(94cqw, 66cqh); right: auto; left: 50%; top: auto; bottom: 0.5rem; translate: -50% 0; }
+		.hush { bottom: auto; left: auto; right: 0.75rem; top: 0.75rem; }
 	}
 </style>

@@ -8,6 +8,7 @@
 
 	let raga = $state.raw(RAGAS[0]);
 	let ready = $state(false);
+	let demo = $state(false);
 	let phone = $state(false);
 	let link = $state('');
 	let mode = $state(/** @type {'off' | 'loading' | 'looking' | 'found'} */ ('off'));
@@ -25,11 +26,13 @@
 		phone = matchMedia('(pointer: coarse)').matches;
 		link = `${location.origin}${base}/scan/?raga=${raga.id}`;
 		ready = true;
+		demo = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 		return close;
 	});
 
 	async function open() {
 		problem = '';
+		demo = false;
 		mode = 'loading';
 		prepare(raga.id);
 		try {
@@ -99,7 +102,18 @@
 <svelte:head><title>Scan {raga.name} | Rāgamālā</title></svelte:head>
 
 <main class:ready class:phone>
-	<img class="folio" src={ready ? media(`img/${raga.id}-main.webp`) : undefined} alt="Painting of raga {raga.name}" />
+	<div class="folio">
+		{#if ready}
+			<img src={media(`img/${raga.id}-main.webp`)} alt="Painting of raga {raga.name}" />
+			{#if demo}
+				<!-- Shows what scanning does, once. It then leaves so the painting is clean for a real camera. -->
+				<div class="demo" aria-hidden="true" onanimationend={(e) => { if (e.target === e.currentTarget) demo = false; }}>
+					<video src={media(`video/${raga.id}-main.mp4`)} muted loop playsinline autoplay></video>
+					<i></i>
+				</div>
+			{/if}
+		{/if}
+	</div>
 
 	<section>
 		<h1>See {raga.name} move</h1>
@@ -136,10 +150,26 @@
 <style>
 	main {
 		min-height: 100dvh; display: grid; grid-template-columns: auto minmax(0, 27rem); justify-content: center; align-items: center;
-		gap: clamp(2rem, 7vw, 7rem); padding: 3dvh clamp(1.25rem, 4vw, 4rem); opacity: 0;
+		gap: clamp(2rem, 7vw, 7rem); padding: 3dvh clamp(1.25rem, 4vw, 4rem); overflow-x: clip; opacity: 0;
 	}
 	main.ready { opacity: 1; }
-	.folio { height: 94dvh; aspect-ratio: 1066 / 1600; }
+	.folio { position: relative; height: 94dvh; aspect-ratio: 1066 / 1600; view-transition-name: folio; }
+	.folio img, .folio video { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+	/* A phone passes over the painting; inside its screen the painting is alive. */
+	.demo { position: absolute; inset: 0; animation: pass 9s 0.9s ease-in-out both; }
+	.demo video { object-fit: fill; clip-path: inset(var(--y) calc(56% - var(--x)) calc(46% - var(--y)) var(--x) round 1.6rem); }
+	.demo i { position: absolute; left: var(--x); top: var(--y); width: 44%; height: 54%; border: 0.55rem solid var(--ink); border-radius: 1.6rem; box-shadow: 0 1rem 2.5rem rgb(20 10 0 / 0.5), inset 0 0 0 1px #0006; }
+	@property --x { syntax: '<percentage>'; inherits: true; initial-value: 28%; }
+	@property --y { syntax: '<percentage>'; inherits: true; initial-value: 30%; }
+	@keyframes pass {
+		0% { --x: 110%; --y: 60%; opacity: 0; }
+		12% { --x: 50%; --y: 40%; opacity: 1; }
+		40% { --x: 5%; --y: 34%; }
+		65% { --x: 30%; --y: 20%; }
+		85% { --x: 48%; --y: 42%; opacity: 1; }
+		100% { --x: 110%; --y: 70%; opacity: 0; }
+	}
 	section { display: grid; gap: 1.5rem; justify-items: start; }
 	h1 { font-size: clamp(2.75rem, 5vw, 4.5rem); }
 	section > p, ol { font-size: 1.25rem; }

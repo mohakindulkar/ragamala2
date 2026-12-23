@@ -9,20 +9,22 @@ import bhairav from '../../../src/lib/data/bhairav.json';
 /**
  * `focus` keeps the figure in frame when the season painting is cropped on a phone.
  * `level` evens out loudness between recordings, so switching never jumps in volume.
+ * `bloom` is the raga's lotus colour, `light` the colour the room turns while it plays.
  */
 const list = [
-	{ json: hindol, season: 'Vasanta', english: 'spring', image: 'vasant', focus: '36%', level: { sitar: 0.9, flute: 0.52 } },
-	{ json: dipak, season: 'Grishma', english: 'summer', image: 'grishma', focus: '56%', level: { sitar: 0.68, flute: 0.54 } },
-	{ json: megh, season: 'Varsha', english: 'the monsoon', image: 'varsha', focus: '51%', level: { sitar: 0.93, flute: 0.78 } },
-	{ json: sri, season: 'Sharad', english: 'autumn', image: 'sharad', focus: '42%', level: { sitar: 0.54, flute: 0.66 }, drum: 'pakhawaj' },
-	{ json: malkauns, season: 'Hemant', english: 'early winter', image: 'hemant', focus: '40%', level: { sitar: 0.68, flute: 1.2 } },
-	{ json: bhairav, season: 'Shishira', english: 'late winter', image: 'shishir', focus: '50%', level: { sitar: 1, flute: 0.52, flute2: 0.7 } }
+	{ json: hindol, bloom: '#f06ab6', light: '#cfe59a', season: 'Vasanta', english: 'spring', image: 'vasant', focus: '36%', level: { sitar: 0.9, flute: 0.52 } },
+	{ json: dipak, bloom: '#ff8a1f', light: '#e8883a', season: 'Grishma', english: 'summer', image: 'grishma', focus: '56%', level: { sitar: 0.68, flute: 0.54 } },
+	{ json: megh, bloom: '#4aa3ff', light: '#5b7fb4', season: 'Varsha', english: 'the monsoon', image: 'varsha', focus: '51%', level: { sitar: 0.93, flute: 0.78 } },
+	{ json: sri, bloom: '#fff3d6', light: '#e3a94c', season: 'Sharad', english: 'autumn', image: 'sharad', focus: '42%', level: { sitar: 0.54, flute: 0.66 }, drum: 'pakhawaj' },
+	{ json: malkauns, bloom: '#d3243c', light: '#5457a6', season: 'Hemant', english: 'early winter', image: 'hemant', focus: '40%', level: { sitar: 0.68, flute: 1.2 } },
+	{ json: bhairav, bloom: '#f1f1ec', light: '#8f97c4', season: 'Shishira', english: 'late winter', image: 'shishir', focus: '50%', level: { sitar: 1, flute: 0.52, flute2: 0.7 } }
 ];
 
 export const RAGAS = list.map(({ json, drum = 'tabla', ...rest }) => ({
 	id: json.name.toLowerCase(),
 	name: json.name,
 	description: json.description,
+	raginis: json.children.map((/** @type {{ name: string }} */ c) => c.name),
 	drum,
 	...rest
 }));

@@ -2,9 +2,12 @@
 
 One path, three screens. The original site in the repository root is unchanged.
 
-1. **Home** (`/`): choose a season. Each season belongs to one raga.
-2. **Music room** (`/room/?raga=megh`): tap the painted sitar or flute to hear that raga. The arrows change the raga.
+1. **Home** (`/`): turn the season wheel, then go through its middle. Each season belongs to one raga.
+2. **Music room** (`/room/?raga=megh`): tap the painted sitar or flute to hear that raga. The room takes on its light and weather, and a vine blooms with its five raginis. The arrows change the raga.
 3. **Scan** (`/scan/?raga=megh`): open the page on a phone and point it at the painting to see it move.
+
+Movement in the room follows the loudness of the recording. `src/lib/Weather.svelte` draws the seasons, `Vine.svelte` the
+flowers and `Wheel.svelte` the season wheel. All of it stops for visitors who ask for reduced motion.
 
 All sound is the archive's own recordings (`src/lib/sound.svelte.js` only plays and fades them).
 Raga names and descriptions are read from `../src/lib/data`; the rest of the settings are in `src/lib/ragas.js`.
