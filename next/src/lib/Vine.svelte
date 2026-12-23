@@ -63,13 +63,13 @@
 			{/each}
 		</g>
 	{/each}
-	<g transform="translate(960 98) scale(0.86)"><g class="lotus" {...flower(2)} style:transition-delay="{open ? 1.7 : 0}s"><use class="pulse" href="#lotus" x="-54" y="-118" width="108" height="119" /></g></g>
+	<g transform="translate(960 104) scale(0.72)"><g class="lotus" {...flower(2)} style:transition-delay="{open ? 1.7 : 0}s"><use class="pulse" href="#lotus" x="-54" y="-118" width="108" height="119" /></g></g>
 
 	{#key raga.id}
 		<g class="names">
 			<text x="606" y="520" text-anchor="end" aria-hidden="true" onclick={() => onpick(raga.raginis[0].name)} style:transition-delay="{open ? 1.2 : 0}s">{@render name(0, 606)}</text>
 			<text x="586" y="222" text-anchor="end" aria-hidden="true" onclick={() => onpick(raga.raginis[1].name)} style:transition-delay="{open ? 1.7 : 0}s">{@render name(1, 586)}</text>
-			<text x="1016" y="76" aria-hidden="true" onclick={() => onpick(raga.raginis[2].name)} style:transition-delay="{open ? 2 : 0}s">{@render name(2, 1016)}</text>
+			<text x="1012" y="78" aria-hidden="true" onclick={() => onpick(raga.raginis[2].name)} style:transition-delay="{open ? 2 : 0}s">{@render name(2, 1016)}</text>
 			<text x="1334" y="222" aria-hidden="true" onclick={() => onpick(raga.raginis[3].name)} style:transition-delay="{open ? 1.7 : 0}s">{@render name(3, 1334)}</text>
 			<text x="1314" y="520" aria-hidden="true" onclick={() => onpick(raga.raginis[4].name)} style:transition-delay="{open ? 1.2 : 0}s">{@render name(4, 1314)}</text>
 		</g>
