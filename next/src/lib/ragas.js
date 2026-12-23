@@ -53,7 +53,7 @@ export const RAGAS = list.map(({ json, drum = 'tabla', ...rest }) => ({
 	name: json.name,
 	description: json.description,
 	time: TIMES[json.time],
-	notes: json.musicalDNA.arohana.slice(0, -1).map(sargam).join(', '),
+	notes: json.musicalDNA.arohana.slice(0, -1).map(sargam),
 	vadi: sargam(json.musicalDNA.vadi),
 	/** The raga's five raginis, each with its sons, the ragaputras. */
 	raginis: json.children.map((/** @type {any} */ c) => ({

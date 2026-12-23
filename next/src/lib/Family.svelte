@@ -5,6 +5,8 @@
 	import { cubicOut } from 'svelte/easing';
 	import { RAGAS } from './ragas.js';
 	import { media, sound, play, stop } from './sound.svelte.js';
+	import { list, t } from './tongue.svelte.js';
+	import Stop from './Stop.svelte';
 
 	/** @typedef {typeof RAGAS[number]} Raga */
 	/** @type {{ raga: Raga, ragini: string, onpick: (r: Raga, ragini: string) => void, onclose: () => void }} */
@@ -12,7 +14,13 @@
 
 	const row = $derived(raga.raginis.findIndex((r) => r.name === ragini));
 	const chosen = $derived(raga.raginis[row]);
-	const sons = $derived(chosen?.sons.map((s) => (s.change ? `${s.name} (${s.change[0].toLowerCase()}${s.change.slice(1, -1)})` : s.name)).join(' and '));
+	const sons = $derived(list((chosen?.sons ?? []).map((s) => {
+		const change = t(s.change);
+		return change ? `${t(s.name)} (${change[0].toLowerCase()}${change.slice(1, -1)})` : t(s.name);
+	})));
+
+	/** "komal Re", word by word. @param {string} n */
+	const note = (n) => n.split(' ').map((w) => t(w)).join(' ');
 
 	/** @type {HTMLElement} */
 	let cloth;
@@ -48,10 +56,10 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />
 
-<div class="family" role="dialog" aria-modal="true" aria-label="Family tree of the ragas" tabindex="-1" bind:this={panel} transition:unroll>
+<div class="family" role="dialog" aria-modal="true" aria-label={t('Family tree')} tabindex="-1" bind:this={panel} transition:unroll>
 	<header>
-		<p>Each raga has a season, five wives (raginis) and sons (ragaputras). <span class="hint">Tap one to meet them.</span></p>
-		<button class="close" onclick={onclose}>Close</button>
+		<p>{t('Each raga has a season, five wives (raginis) and sons (ragaputras).')} <span class="hint">{t('Tap one to meet them.')}</span></p>
+		<button class="close" onclick={onclose}>{t('Close')}</button>
 	</header>
 
 	<div class="cloth" bind:this={cloth}>
@@ -63,13 +71,13 @@
 
 				<div class="strand">
 					<button class="raga" class:chosen={mine && row < 0} aria-pressed={mine && row < 0} onclick={() => pick(r, '')}>
-						<img src={media(`img/${r.id}-small.webp`)} alt="" width="200" height="300" />
-						<span><b>{r.name}</b>{r.season}<br />{r.english}</span>
+						<img src={media(`img/${r.id}-small.webp`)} alt="" width="320" height="480" />
+						<span><b>{t(r.name)}</b>{t(r.season)}{#if t(r.english) !== t(r.season)}<br />{t(r.english)}{/if}</span>
 					</button>
 					{#each r.raginis as g, n (g.name)}
 						<button class="ragini" class:lit={mine && n <= row} class:chosen={mine && n === row} aria-pressed={mine && n === row} style:--n={n} onclick={() => pick(r, g.name)}>
 							<svg viewBox="0 0 334 290" aria-hidden="true"><use href="#lotus" width="334" height="366" /></svg>
-							<span><b>{g.name}</b>{#if g.sons.length}<small>{g.sons.map((s) => s.name).join(', ')}</small>{/if}</span>
+							<span><b>{t(g.name)}</b>{#if g.sons.length}<small>{g.sons.map((s) => t(s.name)).join(', ')}</small>{/if}</span>
 						</button>
 					{/each}
 				</div>
@@ -80,25 +88,25 @@
 	<div class="caption" aria-live="polite">
 		{#key ragini || raga.id}
 			<div>
-				<h2>{chosen?.name ?? raga.name}</h2>
-				<p>{chosen ? chosen.story || `The archive has no story for ${chosen.name} yet.` : raga.description}</p>
+				<h2>{t(chosen?.name ?? raga.name)}</h2>
+				<p>{chosen ? t(chosen.story) || t('The archive has no story for {name} yet.', { name: chosen.name }) : t(raga.description)}</p>
 			</div>
 			<p>
 				{#if chosen}
-					A ragini of {raga.name}, for {raga.english}. {chosen.change}
-					{#if sons}{chosen.sons.length > 1 ? 'Sons' : 'Son'}: {sons}.{/if}
+					{t('A ragini of {raga}, for {english}.', { raga: raga.name, english: raga.english })} {t(chosen.change)}
+					{#if sons}{t(chosen.sons.length > 1 ? 'Sons: {sons}.' : 'Son: {sons}.', { sons })}{/if}
 				{:else}
-					The raga of {raga.season}, {raga.english}, heard {raga.time}. Notes: {raga.notes}. The main note is {raga.vadi}.
+					{t('The raga of {season}, {english}, heard {time}. Notes: {notes}. The main note is {vadi}.', { season: raga.season, english: raga.english, time: raga.time, notes: raga.notes.map(note).join(', '), vadi: note(raga.vadi) })}
 				{/if}
 			</p>
 		{/key}
 		<div class="act">
 			{#if sound.raga}
-				<button class="quiet" onclick={stop}>Stop {raga.name}</button>
+				<Stop label={t('Stop {raga}', { raga: raga.name })} onclick={stop} />
 			{:else}
-				<button class="quiet" onclick={() => play(raga.id)}>Hear {raga.name}</button>
+				<Stop start label={t('Hear {raga}', { raga: raga.name })} onclick={() => play(raga.id)} />
 			{/if}
-			<button class="forward" onclick={onclose}>See {raga.name}{raga.name.endsWith('s') ? '’' : '’s'} painting</button>
+			<button class="forward" onclick={onclose}>{t('See {raga}’s painting', { raga: raga.name }).replace('s’s', 's’')}</button>
 		</div>
 	</div>
 </div>
@@ -126,18 +134,20 @@
 	.sprig { position: absolute; left: calc(50% + 0.6em); top: 0.35em; width: 3em; fill: #6f9a4c; }
 
 	.strand {
-		height: 100%; min-height: 21.5em; display: grid; grid-template-rows: auto repeat(5, minmax(2.75em, 4.6em)); align-content: start; padding: 2.1em 0 0.5em; isolation: isolate;
+		height: 100%; min-height: 21.5em; display: grid; grid-template-rows: auto repeat(5, minmax(2.75em, min(4.6em, (100cqh - 12.8em) / 5))); align-content: start; padding: 2.1em 0 0.5em; isolation: isolate;
 		transform-origin: 2.1em 0; animation: sway calc(6s + var(--i) * 0.7s) calc(var(--i) * -1.3s) ease-in-out infinite alternate;
 	}
 	@keyframes sway { from { rotate: -0.45deg; } to { rotate: 0.45deg; } }
 
 	button.raga, button.ragini { position: relative; display: flex; align-items: center; gap: 0.6em; text-align: left; line-height: 1.25; }
-	.raga { padding-bottom: 0.5em; }
-	.raga img { width: 4.2em; height: auto; border: 2px solid var(--sindoor); position: relative; transition: scale 0.3s; }
+	.raga { gap: 0.5em; padding-bottom: 0.5em; white-space: nowrap; }
+	.raga img { width: 6em; height: auto; border: 2px solid var(--sindoor); position: relative; transition: scale 0.3s; }
 	.raga span { font-size: 1em; }
 	b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.25em; line-height: 1.15; white-space: nowrap; }
 	small { white-space: nowrap; }
-	.raga b { font-size: 1.75em; line-height: 1.1; }
+	.raga b { font-size: 1.3em; line-height: 1.1; }
+	:global(html[lang='ta']) .raga b { font-size: 1.1em; }
+	:global(html[lang='ta']) .raga img { width: 5em; }
 	small { display: block; font-size: 1em; line-height: 1.2; color: #cfdcb8; }
 
 	/* The strand each ragini hangs from; it turns gold from the raga down to the chosen one. */
@@ -162,7 +172,7 @@
 	.caption > * { animation: appear 0.4s; }
 	.caption > div:first-child { height: 8rem; }
 	h2 { font-size: 3rem; height: 1.42em; padding-top: 0.12em; white-space: nowrap; }
-	.act { display: grid; justify-items: center; gap: 0.3rem; }
+	.act { display: grid; justify-items: center; gap: 0.6rem; }
 
 	@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
 		.family { grid-template-rows: auto 1fr 7rem; }
@@ -172,24 +182,28 @@
 		.caption > div:first-child { height: auto; }
 		h2 { font-size: 1.75rem; }
 		.act .forward { font-size: 1.125rem; }
+		.raga img { width: 5em; }
 	}
 	@media (max-aspect-ratio: 1/1) {
 		.family { grid-template-rows: auto 1fr auto; }
 		header { padding: 0.6rem 0.75rem 0.6rem 1.25rem; gap: 0.75rem; }
 		header p { font-size: 1rem; line-height: 1.3; }
 		.strand { grid-template-rows: auto repeat(5, minmax(2.75em, 4em)); min-height: 0; padding-top: 1.8em; }
-		.raga img { width: 3.4em; margin-left: 0.4em; }
+		.raga img { width: 5.2em; }
 		.hint { display: none; }
 		/* Always tall enough for the longest story, so the garland never jumps. */
 		.caption { grid-template: auto 1fr auto / 1fr; gap: 0.35rem; height: 16.5rem; padding: 0.4rem 1.25rem max(0.9rem, env(safe-area-inset-bottom)); align-items: start; font-size: 1rem; line-height: 1.35; }
 		.caption > div:first-child { height: auto; }
 		h2 { font-size: 2.125rem; }
+		.act :global(.sound) { background: none; box-shadow: none; }
+		.act :global(.sound b) { display: none; }
 		.act { grid-template-columns: auto 1fr; align-items: center; justify-items: stretch; gap: 1rem; }
 		.act .forward { font-size: 1.1875rem; padding-inline: 0.5em; }
 	}
 	@media (max-aspect-ratio: 1/1) and (min-width: 620px) {
 		/* An upright tablet has room for two rows of three. */
 		.cloth { grid-template-columns: repeat(3, 1fr); }
+		.strand { grid-template-rows: auto repeat(5, minmax(2.75em, 3.4em)); }
 		section { font-size: clamp(16px, min(2.5cqw, 1.7cqh), 28px); }
 		section:nth-child(3) :is(.creeper, .sprig) { display: none; }
 		.caption { height: 13rem; }

@@ -1,14 +1,15 @@
 <script>
-	// A creeper that climbs the arch while the music plays. Its five lotuses are the raga's raginis,
+	// A creeper that climbs around the painting while the music plays. Its five lotuses are the raga's raginis,
 	// the blossoming family tree of the original site.
 	import { onMount } from 'svelte';
 	import Flora from './Flora.svelte';
+	import { t } from './tongue.svelte.js';
 
 	/** @type {{ raga: { name: string, id: string, bloom: string, raginis: { name: string }[] }, open: boolean, onpick: (name: string) => void }} */
 	let { raga, open, onpick } = $props();
 
-	// In the wall painting's own 1920 by 1034 units, hugging the outside of the arch.
-	const stem = 'M 712 770 C 690 690 722 610 706 520 C 692 430 712 350 704 270 C 712 180 800 100 960 62';
+	// In the wall painting's own 1920 by 1034 units, up the side of the folio and along its top.
+	const stem = 'M 690 780 C 668 690 700 610 684 520 C 670 430 700 340 686 240 C 678 150 676 82 760 70 C 830 60 900 80 960 68';
 	/** @type {SVGPathElement | undefined} */
 	let path = $state.raw();
 	/** @type {{ x: number, y: number, angle: number, kind: string, flip: number, delay: number }[]} */
@@ -27,20 +28,26 @@
 
 	/** Where each lotus sits on the left half; the right half mirrors it. */
 	const spots = [
-		{ x: 700, y: 610, turn: -62, delay: 0.7 },
-		{ x: 702, y: 262, turn: -48, delay: 1.3 }
+		{ x: 682, y: 610, turn: -62, delay: 0.7 },
+		{ x: 682, y: 262, turn: -48, delay: 1.3 }
 	];
 
 	/** Each lotus opens its ragini's story. @param {number} i */
 	const flower = (i) => ({
-		role: 'button', tabindex: open ? 0 : -1, 'aria-label': raga.raginis[i].name,
+		role: 'button', tabindex: open ? 0 : -1, 'aria-label': t(raga.raginis[i].name),
 		onclick: () => onpick(raga.raginis[i].name),
 		onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onpick(raga.raginis[i].name); } }
 	});
 </script>
 
+<!-- A double name stands on two lines, clear of the instruments. -->
+{#snippet name(/** @type {number} */ i, /** @type {number} */ x)}
+	{@const [first, second] = t(raga.raginis[i].name).split('-')}
+	{#if second}<tspan {x} dy="-1em">{first}-</tspan><tspan {x} dy="1em">{second}</tspan>{:else}{first}{/if}
+{/snippet}
+
 <Flora />
-<svg viewBox="0 0 1920 1034" class:open style:--bloom={raga.bloom} role="group" aria-label="Raginis of {raga.name}" aria-hidden={!open}>
+<svg viewBox="0 0 1920 1034" class:open style:--bloom={raga.bloom} role="group" aria-label={t(raga.name)} aria-hidden={!open}>
 	{#each [1, -1] as side}
 		<g transform={side === 1 ? undefined : 'translate(1920 0) scale(-1 1)'}>
 			<path class="stem" d={stem} pathLength="1" bind:this={path} />
@@ -56,15 +63,15 @@
 			{/each}
 		</g>
 	{/each}
-	<g transform="translate(960 158)"><g class="lotus" {...flower(2)} style:transition-delay="{open ? 1.7 : 0}s"><use class="pulse" href="#lotus" x="-54" y="-118" width="108" height="119" /></g></g>
+	<g transform="translate(960 98) scale(0.86)"><g class="lotus" {...flower(2)} style:transition-delay="{open ? 1.7 : 0}s"><use class="pulse" href="#lotus" x="-54" y="-118" width="108" height="119" /></g></g>
 
 	{#key raga.id}
 		<g class="names">
-			<text x="628" y="520" text-anchor="end" aria-hidden="true" onclick={() => onpick(raga.raginis[0].name)} style:transition-delay="{open ? 1.2 : 0}s">{raga.raginis[0].name}</text>
-			<text x="606" y="222" text-anchor="end" aria-hidden="true" onclick={() => onpick(raga.raginis[1].name)} style:transition-delay="{open ? 1.7 : 0}s">{raga.raginis[1].name}</text>
-			<text x="1030" y="100" aria-hidden="true" onclick={() => onpick(raga.raginis[2].name)} style:transition-delay="{open ? 2 : 0}s">{raga.raginis[2].name}</text>
-			<text x="1314" y="222" aria-hidden="true" onclick={() => onpick(raga.raginis[3].name)} style:transition-delay="{open ? 1.7 : 0}s">{raga.raginis[3].name}</text>
-			<text x="1292" y="520" aria-hidden="true" onclick={() => onpick(raga.raginis[4].name)} style:transition-delay="{open ? 1.2 : 0}s">{raga.raginis[4].name}</text>
+			<text x="606" y="520" text-anchor="end" aria-hidden="true" onclick={() => onpick(raga.raginis[0].name)} style:transition-delay="{open ? 1.2 : 0}s">{@render name(0, 606)}</text>
+			<text x="586" y="222" text-anchor="end" aria-hidden="true" onclick={() => onpick(raga.raginis[1].name)} style:transition-delay="{open ? 1.7 : 0}s">{@render name(1, 586)}</text>
+			<text x="1016" y="76" aria-hidden="true" onclick={() => onpick(raga.raginis[2].name)} style:transition-delay="{open ? 2 : 0}s">{@render name(2, 1016)}</text>
+			<text x="1334" y="222" aria-hidden="true" onclick={() => onpick(raga.raginis[3].name)} style:transition-delay="{open ? 1.7 : 0}s">{@render name(3, 1334)}</text>
+			<text x="1314" y="520" aria-hidden="true" onclick={() => onpick(raga.raginis[4].name)} style:transition-delay="{open ? 1.2 : 0}s">{@render name(4, 1314)}</text>
 		</g>
 	{/key}
 </svg>

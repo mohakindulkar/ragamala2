@@ -20,7 +20,11 @@
     "vite": "^7.3.1"
   },
   "dependencies": {
+    "@fontsource/philosopher": "^5.3.1",
+    "@fontsource/pt-serif": "^5.3.1",
+    "@fontsource/tiro-bangla": "^5.3.1",
     "@fontsource/tiro-devanagari-hindi": "^5.3.1",
+    "@fontsource/tiro-tamil": "^5.3.1",
     "mind-ar": "^1.2.5",
     "qrcode": "^1.5.4",
     "three": "^0.161.0"

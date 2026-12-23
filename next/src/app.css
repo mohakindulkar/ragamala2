@@ -1,4 +1,16 @@
 @import '@fontsource/tiro-devanagari-hindi/400.css';
+@import '@fontsource/tiro-bangla/400.css';
+@import '@fontsource/philosopher/cyrillic-400.css';
+@import '@fontsource/pt-serif/cyrillic-400.css';
+
+/* Tamil letters are wide; at this size its words take the room the others do. */
+@font-face {
+	font-family: 'Tiro Tamil';
+	src: url('../node_modules/@fontsource/tiro-tamil/files/tiro-tamil-tamil-400-normal.woff2') format('woff2');
+	unicode-range: U+0B80-0BFF, U+200C-200D, U+25CC;
+	size-adjust: 80%;
+	font-display: swap;
+}
 
 @font-face {
 	font-family: 'Bharvati';
@@ -14,8 +26,8 @@
 	--ink: #24150d;
 	--stone: #d9d3c3; /* the music-room floor */
 	--milk: #fffbe9;
-	--display: 'Bharvati', 'Tiro Devanagari Hindi', Georgia, serif;
-	--text: 'Tiro Devanagari Hindi', Georgia, serif;
+	--display: 'Bharvati', 'Tiro Devanagari Hindi', 'Tiro Bangla', 'Tiro Tamil', 'Philosopher', Georgia, serif;
+	--text: 'Tiro Devanagari Hindi', 'Tiro Bangla', 'Tiro Tamil', 'PT Serif', Georgia, serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -34,6 +46,15 @@ img { display: block; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--milk); }
+
+/* The round buttons: arrows, stop, language. */
+.round {
+	width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center;
+	background: var(--milk); border: 2px solid var(--sindoor); transition: background 0.15s, scale 0.3s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.round:hover { background: var(--haldi); }
+/* Nothing shows in English first when another language was chosen last time. */
+.waiting body { visibility: hidden; }
 
 /* The one way forward. Each screen has exactly one of these. */
 .forward {
