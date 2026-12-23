@@ -35,12 +35,12 @@
 
 <style>
 	.corner { position: fixed; z-index: 1; top: 1rem; right: 1rem; }
-	.home { top: calc(clamp(8px, 1.2vw, 16px) + 0.6rem); right: calc(clamp(8px, 1.2vw, 16px) + 0.75rem); }
+	.home { top: calc(var(--frame) + 0.6rem); right: calc(var(--frame) + 0.75rem); }
 	/* On a phone the room's top edge is full, so the button sits beside the raga's name and opens upwards. */
 	@media (min-aspect-ratio: 1/1) { .upward :global(ul) { top: calc(100% + 0.4rem) !important; bottom: auto !important; } }
 	@media (max-aspect-ratio: 1/1) {
 		.corner { right: 0.4rem; top: 0.75rem; }
-		.home { top: 1rem; right: 1.25rem; }
+		.home { top: calc(var(--frame) + 0.4rem); right: calc(var(--frame) + 0.4rem); }
 		.room { top: auto; bottom: 8.9rem; right: 1rem; }
 	}
 	:global(::view-transition-group(folio)) { animation-duration: 0.75s; animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
