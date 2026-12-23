@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
-const ORDER = ['hindol-main', 'dipak-main', 'megh-main', 'sri-main', 'malkauns-main', 'bhairav-main', 'todi-ragini'];
+const ORDER = ['hindol-main', 'dipak-main', 'megh-main', 'sri-main', 'malkauns-main', 'bhairav-main'];
 const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'mind-'));
 for (const p of ORDER) {
 	execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.resolve(root, '../static/images', `${p}.jpg`), '-vf', 'scale=-2:1000', '-q:v', '3', path.join(tmp, `${p}.jpg`)]);
