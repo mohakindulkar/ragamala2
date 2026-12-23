@@ -22,6 +22,7 @@
 :root {
 	--haldi: #dca42a; /* the inscription band on every painting */
 	--sindoor: #cf5a33; /* the painted border */
+	--frame: clamp(22px, 2.5vw, 44px); /* width of the homepage's border */
 	--lac: #8c2a1b; /* buttons */
 	--ink: #24150d;
 	--stone: #d9d3c3; /* the music-room floor */

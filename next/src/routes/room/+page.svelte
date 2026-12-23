@@ -3,11 +3,11 @@
 	import { page } from '$app/state';
 	import { afterNavigate, pushState, replaceState } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
-	import { cubicInOut } from 'svelte/easing';
 	import { fade } from 'svelte/transition';
 	import { RAGAS, ragaById, ragaForToday } from '$lib/ragas.js';
 	import { media, sound, play, stop, loudness } from '$lib/sound.svelte.js';
 	import Family from '$lib/Family.svelte';
+	import Leaf from '$lib/Leaf.svelte';
 	import Vine from '$lib/Vine.svelte';
 	import Weather from '$lib/Weather.svelte';
 	import Stop from '$lib/Stop.svelte';
@@ -17,7 +17,6 @@
 	let ready = $state(false);
 	let fresh = $state(true); // the painting is still the one we walked in to
 	let returning = $state(false); // coming back from the scan page: skip the entrance
-	let way = $state(1);
 	/** @type {HTMLElement} */
 	let scene;
 	/** @type {ReturnType<typeof Weather> | undefined} */
@@ -45,6 +44,7 @@
 	onMount(() => {
 		// Not page.url: after Back it still holds the raga we first came in with.
 		raga = ragaById(new URLSearchParams(location.search).get('raga')) ?? ragaForToday();
+		shown = raga;
 		ready = true;
 		// Everything that moves while a raga plays follows the loudness of the recording.
 		let frame = 0, level = 0, calm = 0, n = 0, lastBurst = 0;
@@ -76,22 +76,35 @@
 		return () => { cancelAnimationFrame(frame); stop(); };
 	});
 
-	/** Turns the painting over like a leaf in an album. @param {Element} _ @param {{ dir: number }} o */
-	function leaf(_, { dir }) {
-		return {
-			duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650,
-			easing: cubicInOut,
-			css: (/** @type {number} */ t) => `transform: perspective(110vw) translateX(${dir * (1 - t) * 38}%) rotateY(${dir * (1 - t) * 88}deg); opacity: ${Math.min(1, t * 2.5)}`
-		};
-	}
+	const painting = (/** @type {typeof RAGAS[number]} */ r) => media(`img/${r.id}-main.webp`);
+	// The page lying in the album, and the one being turned over it.
+	let shown = $state.raw(RAGAS[0]);
+	let leaf = $state.raw(/** @type {{ image: HTMLImageElement, back: boolean } | null} */ (null));
 
-	/** @param {typeof RAGAS[number]} r @param {number} dir */
-	function turnTo(r, dir) {
-		way = dir;
+	// The neighbours are fetched ahead, so a turn never waits for its painting.
+	$effect(() => { if (ready) for (const r of [before, after]) new Image().src = painting(r); });
+
+	/** Turns the album to another raga; `dir` is 1 for onwards, -1 for back. @param {typeof RAGAS[number]} r @param {number} dir */
+	async function turnTo(r, dir) {
+		const old = raga;
 		fresh = false;
 		raga = r;
 		replaceState(`?raga=${r.id}`, page.state);
 		if (sound.raga) play(r.id);
+
+		// A page still in the air lands at once.
+		leaf = null;
+		shown = old;
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			const [above, below] = (dir > 0 ? [old, r] : [r, old]).map((one) => Object.assign(new Image(), { src: painting(one) }));
+			const loaded = Promise.all([above.decode(), below.decode()]).then(() => true, () => false);
+			const quick = await Promise.race([loaded, new Promise((done) => setTimeout(() => done(false), 800))]);
+			if (raga !== r) return;
+			// On a slow connection the painting simply changes when it arrives.
+			if (quick) leaf = { image: above, back: dir < 0 };
+			if (quick && dir < 0) return;
+		}
+		shown = r;
 	}
 
 	let ragini = $state('');
@@ -138,11 +151,9 @@
 			<div class="light"></div>
 			<Vine {raga} open={ready && !!sound.raga} onpick={openFamily} />
 			{#if ready}
-				{#key raga}
-					<button class="folio" class:fresh in:leaf={{ dir: way }} out:leaf={{ dir: -way }} onclick={() => pushState('', { zoom: true })} aria-label={t('See the painting of {raga} full screen', { raga: raga.name })}>
-						<img src={media(`img/${raga.id}-main.webp`)} alt={t('Painting of raga {raga}', { raga: raga.name })} />
-					</button>
-				{/key}
+				<button class="folio" class:fresh onclick={() => pushState('', { zoom: true })} aria-label={t('See the painting of {raga} full screen', { raga: raga.name })}>
+					<img src={painting(shown)} alt={t('Painting of raga {raga}', { raga: raga.name })} />
+				</button>
 			{/if}
 			{#each quiet as id}
 				<div class="instrument {id}" class:on={sound.ensemble.includes(id)}>
@@ -156,6 +167,11 @@
 					{#if id === 'sitar'}{@render strung(id)}{/if}
 				</button>
 			{/each}
+			{#if leaf}
+				{#key leaf}
+					<div class="over"><Leaf image={leaf.image} back={leaf.back} ondone={() => { shown = raga; leaf = null; }} /></div>
+				{/key}
+			{/if}
 		</div>
 		<Weather bind:this={weather} season={raga.season} amount={sound.raga ? 1 : 0.22} />
 
@@ -189,7 +205,7 @@
 	{#if zoom}
 		<!-- svelte-ignore a11y_autofocus -->
 		<button class="zoom" autofocus onclick={() => history.back()} aria-label={t('Close')} transition:fade={{ duration: 250 }}>
-			<img src={media(`img/${raga.id}-main.webp`)} alt={t('Painting of raga {raga}', { raga: raga.name })} />
+			<img src={painting(raga)} alt={t('Painting of raga {raga}', { raga: raga.name })} />
 			<span class="tag">{t('Close')}</span>
 		</button>
 	{/if}
@@ -212,7 +228,9 @@
 	.light { background: radial-gradient(circle at 50% 42%, #fff7d8 8%, var(--light) 48%, color-mix(in oklab, var(--light) 70%, #14122e)); mix-blend-mode: multiply; opacity: 0; transition: opacity 1.8s, background 1s; }
 	.playing .light { opacity: 0.88; }
 
-	.folio { cursor: zoom-in; left: 38%; top: 9.75%; width: 24%; aspect-ratio: 1066 / 1600; view-transition-name: folio; box-shadow: 0 0.4vw 1.6vw rgb(20 25 10 / 0.55); }
+	.folio, .over { left: 38%; top: 9.75%; width: 24%; aspect-ratio: 1066 / 1600; }
+	.over { pointer-events: none; }
+	.folio { cursor: zoom-in; view-transition-name: folio; box-shadow: 0 0.4vw 1.6vw rgb(20 25 10 / 0.55); }
 	.folio img { width: 100%; height: 100%; }
 	.zoom { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; background: rgb(24 15 8 / 0.9); cursor: zoom-out; }
 	.zoom:focus-visible { outline: 0; box-shadow: none; }
@@ -321,7 +339,9 @@
 		main { --floor: 12.25rem; }
 		.tanpura { height: 41%; left: calc(50% - 50cqw - 0.9rem); bottom: 17%; }
 		.sitar { height: 41%; right: calc(50% - 50cqw - 0.4rem); bottom: 16%; }
-		.folio { left: 38%; width: 24%; top: 12%; }
+		.folio, .over { top: 12%; }
+		/* The drums stand in front of the painting here, so its pages turn behind them. */
+		.tabla, .pakhawaj { z-index: 1; }
 		.zoom .tag { top: auto; bottom: 0.5rem; right: auto; left: 50%; translate: -50% 0; }
 		.pakhawaj { width: 8.5%; left: 41%; bottom: 18.5%; }
 		.tabla { width: 7%; left: 52%; bottom: 18.5%; }

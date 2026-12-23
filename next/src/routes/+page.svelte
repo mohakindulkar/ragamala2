@@ -42,8 +42,8 @@
 
 <svelte:head><title>{t('Rāgamālā')}</title></svelte:head>
 
-<!-- Laid out like the folios themselves: inscription band, painting, vermilion border. -->
-<main class:ready class:diving>
+<!-- Laid out like the folios themselves: inscription band, painting, painted border. -->
+<main class:ready class:diving style:border-image-source="url({media('img/border.webp')})">
 	<header>
 		<h1>{t('Rāgamālā')}</h1>
 		<p>{t('Every season has its raga. {season}, {english}, belongs to {raga}. Turn the wheel to change the season.', { season: now.season, english: now.english, raga: now.name })}</p>
@@ -68,7 +68,8 @@
 		height: 100dvh; min-height: 21rem; overflow: clip;
 		display: grid; grid-template-rows: auto 1fr;
 		background: var(--haldi);
-		border: clamp(8px, 1.2vw, 16px) solid var(--sindoor);
+		/* The creeper from the edge of the music room's carpet, with a lotus in each corner. */
+		border: var(--frame) solid var(--sindoor); border-image-slice: 120; border-image-repeat: round;
 	}
 	header {
 		display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 clamp(1.25rem, 3.5vw, 3.5rem);
