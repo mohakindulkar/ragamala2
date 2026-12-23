@@ -203,15 +203,16 @@
 	.view { position: relative; overflow: clip; container-type: size; background: #34411f; }
 
 	/* The stage keeps the wall painting's proportions, so everything on it stays put.
-	   Its lowest 15% is bare floor, which the caption replaces. */
-	.stage { position: absolute; left: 50%; top: 100%; translate: -50% -85%; width: max(100cqw, 219cqh); aspect-ratio: 1920 / 1034; transform-origin: 50% 45%; }
+	   Its lowest 15% is bare floor, which the caption replaces. It is sized by height alone, so its top
+	   always shows; in a wide window only the wall behind it grows, from the same floor line. */
+	.stage { position: absolute; left: 50%; top: 100%; translate: -50% -85%; width: 218cqh; aspect-ratio: 1920 / 1034; transform-origin: 50% 45%; }
 	.stage > :global(*) { position: absolute; }
-	.wall { inset: 0; width: 100%; height: 100%; }
+	.wall, .light { left: 50%; top: 85%; translate: -50% -85%; width: max(100cqw, 219cqh); aspect-ratio: 1920 / 1034; }
 	/* While a raga plays the room takes on its light. */
-	.light { inset: 0; background: radial-gradient(circle at 50% 42%, #fff7d8 8%, var(--light) 48%, color-mix(in oklab, var(--light) 70%, #14122e)); mix-blend-mode: multiply; opacity: 0; transition: opacity 1.8s, background 1s; }
+	.light { background: radial-gradient(circle at 50% 42%, #fff7d8 8%, var(--light) 48%, color-mix(in oklab, var(--light) 70%, #14122e)); mix-blend-mode: multiply; opacity: 0; transition: opacity 1.8s, background 1s; }
 	.playing .light { opacity: 0.88; }
 
-	.folio { cursor: zoom-in; left: 37.75%; top: 8.5%; width: 24.5%; aspect-ratio: 1066 / 1600; view-transition-name: folio; box-shadow: 0 0.4vw 1.6vw rgb(20 25 10 / 0.55); }
+	.folio { cursor: zoom-in; left: 38%; top: 9.75%; width: 24%; aspect-ratio: 1066 / 1600; view-transition-name: folio; box-shadow: 0 0.4vw 1.6vw rgb(20 25 10 / 0.55); }
 	.folio img { width: 100%; height: 100%; }
 	.zoom { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; background: rgb(24 15 8 / 0.9); cursor: zoom-out; }
 	.zoom:focus-visible { outline: 0; box-shadow: none; }
@@ -240,7 +241,7 @@
 
 	.sitar.on { rotate: calc(10deg + var(--level) * 3deg); }
 	.tanpura.on { rotate: calc(-13deg - var(--level) * 1.5deg); }
-	.flute.on { translate: 0 calc(-14% - var(--level) * 60%); }
+	.flute.on { translate: 0 calc(-4% - var(--level) * 45%); }
 	.tabla.on, .pakhawaj.on { scale: 1 calc(1 + var(--level) * 0.14); }
 
 	/* Walking in: the wall settles, the painting unrolls, the players set down their instruments. */
@@ -286,8 +287,8 @@
 	.turn:hover { background: var(--haldi); scale: 1.12; }
 	.turn:active { scale: 0.92; }
 	.turn svg { width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-	.prev { left: calc(50% - max(15cqw, 33cqh) - 3.25rem); }
-	.next { right: calc(50% - max(15cqw, 33cqh) - 3.25rem); }
+	.prev { left: calc(50% - 33cqh - 3.25rem); }
+	.next { right: calc(50% - 33cqh - 3.25rem); }
 
 	.tag { position: absolute; top: 1rem; padding: 0.3em 0.8em 0.2em; background: var(--haldi); border: 2px solid var(--sindoor); font-family: var(--display); font-size: 1.375rem; line-height: 1.3; text-decoration: none; }
 	.home { left: 1rem; }
