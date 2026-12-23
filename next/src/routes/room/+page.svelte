@@ -4,11 +4,14 @@
 	import { afterNavigate, pushState, replaceState } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
 	import { cubicInOut } from 'svelte/easing';
+	import { fade } from 'svelte/transition';
 	import { RAGAS, ragaById, ragaForToday } from '$lib/ragas.js';
 	import { media, sound, play, stop, loudness } from '$lib/sound.svelte.js';
 	import Family from '$lib/Family.svelte';
 	import Vine from '$lib/Vine.svelte';
 	import Weather from '$lib/Weather.svelte';
+	import Stop from '$lib/Stop.svelte';
+	import { t } from '$lib/tongue.svelte.js';
 
 	let raga = $state.raw(RAGAS[0]);
 	let ready = $state(false);
@@ -35,11 +38,9 @@
 	const index = $derived(RAGAS.indexOf(raga));
 	const before = $derived(RAGAS[(index + 5) % 6]);
 	const after = $derived(RAGAS[(index + 1) % 6]);
-	const band = $derived(sound.ensemble.length ? `${sound.ensemble[0]}, with ${sound.ensemble[1]} and ${sound.ensemble[2]}` : '');
 
 	const quiet = ['tanpura', 'tabla', 'pakhawaj'];
-	/** @type {{ id: 'sitar' | 'flute', label: string }[]} */
-	const leads = [{ id: 'sitar', label: 'Sitar' }, { id: 'flute', label: 'Flute' }];
+	const leads = /** @type {const} */ (['sitar', 'flute']);
 
 	onMount(() => {
 		// Not page.url: after Back it still holds the raga we first came in with.
@@ -95,6 +96,7 @@
 
 	let ragini = $state('');
 	const family = $derived(!!page.state.family);
+	const zoom = $derived(!!page.state.zoom);
 
 	// Rolling the tree up steps back to the address from before; keep it on the raga chosen meanwhile.
 	$effect(() => {
@@ -121,23 +123,25 @@
 	}
 </script>
 
-<svelte:head><title>{raga.name} | Rāgamālā</title></svelte:head>
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && zoom) history.back(); }} />
+
+<svelte:head><title>{t(raga.name)} | {t('Rāgamālā')}</title></svelte:head>
 
 {#snippet strung(/** @type {'tanpura' | 'sitar'} */ id)}
 	<svg class="strings" viewBox={STRUNG[id].box} aria-hidden="true">{#each strings[id] as d}<path {d} />{/each}</svg>
 {/snippet}
 
 <main bind:this={scene} class:playing={sound.raga} class:entering={!returning} style:--light={raga.light}>
-	<div class="view" inert={family}>
+	<div class="view" inert={family || zoom}>
 		<div class="stage">
 			<img class="wall" src={media('img/baithak-bg.webp')} alt="" />
 			<div class="light"></div>
 			<Vine {raga} open={ready && !!sound.raga} onpick={openFamily} />
 			{#if ready}
 				{#key raga}
-					<div class="folio" class:fresh in:leaf={{ dir: way }} out:leaf={{ dir: -way }}>
-						<img src={media(`img/${raga.id}-main.webp`)} alt="Painting of raga {raga.name}" />
-					</div>
+					<button class="folio" class:fresh in:leaf={{ dir: way }} out:leaf={{ dir: -way }} onclick={() => pushState('', { zoom: true })} aria-label={t('See the painting of {raga} full screen', { raga: raga.name })}>
+						<img src={media(`img/${raga.id}-main.webp`)} alt={t('Painting of raga {raga}', { raga: raga.name })} />
+					</button>
 				{/key}
 			{/if}
 			{#each quiet as id}
@@ -146,42 +150,49 @@
 					{#if id === 'tanpura'}{@render strung(id)}{/if}
 				</div>
 			{/each}
-			{#each leads as { id, label }}
-				<button class="instrument {id}" class:on={sound.ensemble.includes(id)} aria-pressed={sound.ensemble.includes(id)} onclick={() => tap(id)} bind:this={parts[id]}>
+			{#each leads as id}
+				<button class="instrument {id}" aria-label={t(id)} class:on={sound.ensemble.includes(id)} aria-pressed={sound.ensemble.includes(id)} onclick={() => tap(id)} bind:this={parts[id]}>
 					<img src={media(`img/instrument-${id}.webp`)} alt="" />
 					{#if id === 'sitar'}{@render strung(id)}{/if}
-					<span>{label}</span>
 				</button>
 			{/each}
 		</div>
 		<Weather bind:this={weather} season={raga.season} amount={sound.raga ? 1 : 0.22} />
 
-		<button class="turn prev" onclick={() => turnTo(before, -1)} aria-label="Previous raga, {before.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg></button>
-		<button class="turn next" onclick={() => turnTo(after, 1)} aria-label="Next raga, {after.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg></button>
+		<button class="turn prev" onclick={() => turnTo(before, -1)} aria-label={t('Previous raga, {raga}', { raga: before.name })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg></button>
+		<button class="turn next" onclick={() => turnTo(after, 1)} aria-label={t('Next raga, {raga}', { raga: after.name })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg></button>
 
-		<a class="tag home" href="{base}/">Rāgamālā</a>
-		<button class="tag tree" onclick={() => openFamily()}>Family tree</button>
+		<a class="tag home" href="{base}/">{t('Rāgamālā')}</a>
+		<button class="tag tree" onclick={() => openFamily()}>{t('Family tree')}</button>
 	</div>
 
-	<section class="floor" class:ready inert={family}>
+	<section class="floor" class:ready inert={family || zoom}>
 		<div>
 			{#key raga}
-				<h1>{raga.name}</h1>
-				<p>{raga.description}</p>
+				<h1>{t(raga.name)}</h1>
+				<p>{t(raga.description)}</p>
 			{/key}
 		</div>
-		<p class="status" aria-live="polite">
+		<div class="status" aria-live="polite">
 			{#if sound.failed}
-				The recording didn’t load. Check your connection and tap the instrument again.
+				<p>{t('The recording didn’t load. Check your connection and tap the instrument again.')}</p>
 			{:else if sound.raga}
-				<span>Playing {band}. <button class="quiet" onclick={stop}>Stop</button><br /><span class="bloomed">Tap a flower to meet a ragini.</span></span>
+				<Stop bare label={t('Stop')} onclick={stop} />
+				<p>{t('Playing {lead}, with {a} and {b}.', { lead: sound.ensemble[0], a: sound.ensemble[1], b: sound.ensemble[2] })} <span class="bloomed">{t('Tap a flower to meet a ragini.')}</span></p>
 			{:else}
-				Tap the sitar or the flute to hear {raga.name}.
+				<p>{t('Tap the sitar or the flute to hear {raga}.', { raga: raga.name })}</p>
 			{/if}
-		</p>
-		<a class="forward" href="{base}/scan/?raga={raga.id}">Scan this painting</a>
+		</div>
+		<a class="forward" href="{base}/scan/?raga={raga.id}">{t('Scan this painting')}</a>
 	</section>
 
+	{#if zoom}
+		<!-- svelte-ignore a11y_autofocus -->
+		<button class="zoom" autofocus onclick={() => history.back()} aria-label={t('Close')} transition:fade={{ duration: 250 }}>
+			<img src={media(`img/${raga.id}-main.webp`)} alt={t('Painting of raga {raga}', { raga: raga.name })} />
+			<span class="tag">{t('Close')}</span>
+		</button>
+	{/if}
 	{#if family}<Family {raga} {ragini} onpick={pick} onclose={() => history.back()} />{/if}
 </main>
 
@@ -192,16 +203,21 @@
 	.view { position: relative; overflow: clip; container-type: size; background: #34411f; }
 
 	/* The stage keeps the wall painting's proportions, so everything on it stays put.
-	   Its lowest 13% is bare floor, which the caption replaces. */
-	.stage { position: absolute; left: 50%; top: 100%; translate: -50% -87%; width: max(100cqw, 213cqh); aspect-ratio: 1920 / 1034; transform-origin: 50% 45%; }
+	   Its lowest 15% is bare floor, which the caption replaces. */
+	.stage { position: absolute; left: 50%; top: 100%; translate: -50% -85%; width: max(100cqw, 219cqh); aspect-ratio: 1920 / 1034; transform-origin: 50% 45%; }
 	.stage > :global(*) { position: absolute; }
 	.wall { inset: 0; width: 100%; height: 100%; }
 	/* While a raga plays the room takes on its light. */
 	.light { inset: 0; background: radial-gradient(circle at 50% 42%, #fff7d8 8%, var(--light) 48%, color-mix(in oklab, var(--light) 70%, #14122e)); mix-blend-mode: multiply; opacity: 0; transition: opacity 1.8s, background 1s; }
 	.playing .light { opacity: 0.88; }
 
-	.folio { left: 40%; top: 16.5%; width: 20%; aspect-ratio: 1066 / 1600; view-transition-name: folio; box-shadow: 0 0.4vw 1.6vw rgb(20 25 10 / 0.55); }
+	.folio { cursor: zoom-in; left: 37.75%; top: 8.5%; width: 24.5%; aspect-ratio: 1066 / 1600; view-transition-name: folio; box-shadow: 0 0.4vw 1.6vw rgb(20 25 10 / 0.55); }
 	.folio img { width: 100%; height: 100%; }
+	.zoom { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; background: rgb(24 15 8 / 0.9); cursor: zoom-out; }
+	.zoom:focus-visible { outline: 0; box-shadow: none; }
+	.zoom img { max-width: 100vw; height: min(100dvh, 150vw); animation: come-close 0.45s cubic-bezier(0.2, 1.1, 0.4, 1); }
+	.zoom .tag { right: 1rem; }
+	@keyframes come-close { from { transform: scale(0.62); } }
 
 	.instrument { transform-origin: 50% 90%; }
 	.on { will-change: rotate, translate, scale; }
@@ -217,9 +233,9 @@
 
 	.tanpura { height: 66%; aspect-ratio: 506 / 1410; left: 14.5%; bottom: 18.5%; rotate: -13deg; }
 	.sitar { height: 62%; aspect-ratio: 498 / 1364; right: 16%; bottom: 17%; rotate: 10deg; }
-	.pakhawaj { width: 15%; aspect-ratio: 700 / 416; left: 27.5%; bottom: 17%; }
-	.tabla { width: 13%; aspect-ratio: 700 / 394; left: 58.5%; bottom: 17.5%; }
-	.flute { width: 19%; aspect-ratio: 700 / 146; left: 40.5%; bottom: 19%; }
+	.pakhawaj { width: 13%; aspect-ratio: 700 / 416; left: 26.5%; bottom: 17%; }
+	.tabla { width: 12%; aspect-ratio: 700 / 394; left: 61%; bottom: 17.5%; }
+	.flute { width: 19%; aspect-ratio: 700 / 146; left: 40.5%; bottom: 15.6%; }
 	.flute img { rotate: -7deg; }
 
 	.sitar.on { rotate: calc(10deg + var(--level) * 3deg); }
@@ -240,23 +256,28 @@
 	@keyframes unroll { from { clip-path: inset(-2% -10% 100%); } to { clip-path: inset(-2% -10% -10%); } }
 	@keyframes set-down { from { translate: var(--from); } }
 
-	/* Before anything plays, the two instruments you can tap take turns to stir. */
-	main:not(.playing) button.instrument img { animation: stir 7s 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
-	main:not(.playing) button.flute img { animation-delay: 6.9s; transform-origin: 50% 50%; }
-	@keyframes stir { 0%, 14%, 100% { transform: none; } 3% { transform: rotate(2.6deg); } 7% { transform: rotate(-2deg); } 11% { transform: rotate(1deg); } }
+	/* No labels: before anything plays, the two instruments you can tap pop up together, the way they do under the pointer. */
+	main:not(.playing) :is(.sitar, .flute) img { animation: 5.5s 1.6s ease-in-out infinite; }
+	main:not(.playing) .sitar img { animation-name: stir; transform-origin: 50% 90%; }
+	main:not(.playing) .flute img { animation-name: hop; }
+	@keyframes stir { 0%, 24%, 100% { transform: none; } 5% { transform: scale(1.09) rotate(3deg); } 10% { transform: scale(1.09) rotate(-2.4deg); } 15% { transform: scale(1.09) rotate(1.2deg); } 19% { transform: scale(1.09); } }
+	@keyframes hop { 0%, 24%, 100% { transform: none; } 5% { transform: translateY(-32%) scale(1.12) rotate(-3deg); } 10% { transform: translateY(-28%) scale(1.12) rotate(2.4deg); } 15% { transform: translateY(-28%) scale(1.12) rotate(-1.2deg); } 19% { transform: translateY(-28%) scale(1.12); } }
 
-	/* Only the two instruments you can play carry a label. */
-	.instrument span {
-		position: absolute; left: 50%; bottom: 0; translate: -50% 0;
-		padding: 0.2em 0.8em; background: var(--haldi); border: 2px solid var(--sindoor); color: var(--ink);
-		font-size: 1.1875rem; line-height: 1.3; white-space: nowrap; transition: background 0.15s;
+	/* Under the pointer they pop up towards you. */
+	button.instrument { transition: scale 0.4s cubic-bezier(0.2, 1.9, 0.4, 1); }
+	button.instrument::after { content: ''; position: absolute; inset: -0.9rem; } /* a thin flute needs a finger-sized target */
+	button.flute { transform-origin: 50% 50%; }
+	button.flute img { transition: opacity 0.6s, filter 0.3s, translate 0.4s cubic-bezier(0.2, 1.9, 0.4, 1); }
+	main.playing button.instrument:not(.on) img { opacity: 0.6; }
+	button.instrument:focus-visible { outline: 0; box-shadow: none; scale: 1.09; }
+	main button.instrument:focus-visible img { opacity: 1; filter: drop-shadow(0 0 3px var(--ink)) drop-shadow(0 0 9px #fff3b8); }
+	@media (hover: hover) {
+		button.sitar:hover { scale: 1.09; }
+		button.flute:hover { scale: 1.12; }
+		button.flute:hover img { translate: 0 -28%; }
+		main button.instrument:hover img { animation: none; opacity: 1; filter: drop-shadow(0 0.5rem 0.6rem rgb(30 15 0 / 0.45)) drop-shadow(0 0 8px #ffe9a0); }
 	}
-	.sitar span { rotate: -10deg; }
-	.flute span { bottom: auto; top: 80%; }
-	.instrument:not(.on):hover span { background: var(--milk); }
-	.instrument:focus-visible { outline: 0; box-shadow: none; }
-	.instrument:focus-visible span { outline: 3px solid var(--ink); outline-offset: 2px; }
-	.on span { background: var(--ink); color: var(--milk); }
+	button.instrument:active { scale: 0.97; }
 
 	.turn {
 		position: absolute; top: 42%; width: 3.25rem; height: 3.25rem; border-radius: 50%;
@@ -265,12 +286,12 @@
 	.turn:hover { background: var(--haldi); scale: 1.12; }
 	.turn:active { scale: 0.92; }
 	.turn svg { width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-	.prev { left: calc(50% - max(13cqw, 28cqh) - 3.25rem); }
-	.next { right: calc(50% - max(13cqw, 28cqh) - 3.25rem); }
+	.prev { left: calc(50% - max(15cqw, 33cqh) - 3.25rem); }
+	.next { right: calc(50% - max(15cqw, 33cqh) - 3.25rem); }
 
 	.tag { position: absolute; top: 1rem; padding: 0.3em 0.8em 0.2em; background: var(--haldi); border: 2px solid var(--sindoor); font-family: var(--display); font-size: 1.375rem; line-height: 1.3; text-decoration: none; }
 	.home { left: 1rem; }
-	.tree { right: 1rem; }
+	.tree { right: 4.5rem; }
 	.tag:hover { background: var(--milk); }
 
 	.floor {
@@ -279,36 +300,39 @@
 		background: var(--stone); border-top: 3px solid var(--sindoor); opacity: 0;
 	}
 	.floor.ready { opacity: 1; }
-	.floor > div { height: 8rem; }
+	.floor > div:first-child { height: 8rem; }
 	h1 { font-size: 3rem; height: 1.42em; padding-top: 0.12em; animation: write 0.8s 0.1s cubic-bezier(0.4, 0, 0.3, 1) backwards; }
 	h1 + p { animation: write 0.8s 0.35s ease-out backwards; }
 	@keyframes write { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -2% -20% 0); } }
-	.status { text-align: center; }
+	.status { display: flex; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+	.playing .status { text-align: left; }
+	.bloomed { display: block; }
 	.floor .forward { justify-self: end; }
 
 	@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
 		main { --floor: 5rem; }
-		.floor > div { height: auto; }
+		.floor > div:first-child { height: auto; }
 		h1 { font-size: 2.25rem; }
-		h1 + p, .bloomed, .status br { display: none; }
+		h1 + p, .bloomed { display: none; }
 	}
 	@media (max-aspect-ratio: 1/1) {
 		/* On a phone the arch fills the screen and the instruments gather in front of it. */
 		main { --floor: 12.25rem; }
 		.tanpura { height: 41%; left: calc(50% - 50cqw - 0.9rem); bottom: 17%; }
 		.sitar { height: 41%; right: calc(50% - 50cqw - 0.4rem); bottom: 16%; }
-		.pakhawaj { width: 9%; left: 41%; bottom: 21.5%; }
-		.tabla { width: 7.5%; left: 51.5%; bottom: 21.5%; }
-		.flute { width: 13%; left: 43.5%; bottom: 19%; }
-		.instrument span { font-size: 1.0625rem; }
-		.sitar span { left: 30%; bottom: 3%; }
+		.folio { left: 38%; width: 24%; top: 12%; }
+		.zoom .tag { top: auto; bottom: 0.5rem; right: auto; left: 50%; translate: -50% 0; }
+		.pakhawaj { width: 8.5%; left: 41%; bottom: 18.5%; }
+		.tabla { width: 7%; left: 52%; bottom: 18.5%; }
+		.flute { width: 16%; left: 42%; bottom: 14.5%; }
 		.turn { top: 34%; width: 2.75rem; height: 2.75rem; }
 		.prev { left: 0.5rem; }
 		.next { right: 0.5rem; }
 		.floor { grid-template: auto 1fr auto / 1fr; gap: 0; padding: 0.4rem 1.25rem max(1rem, env(safe-area-inset-bottom)); text-align: center; }
-		.floor > div { height: auto; }
+		.floor > div:first-child { height: auto; }
 		h1 { font-size: 2.5rem; }
-		h1 + p, .bloomed, .status br { display: none; }
+		h1 + p, .bloomed { display: none; }
+		.tree { right: 1rem; }
 		.floor .forward { justify-self: stretch; }
 	}
 </style>

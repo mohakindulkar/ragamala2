@@ -9,6 +9,10 @@ One path, three screens. The original site in the repository root is unchanged.
 Movement in the room follows the loudness of the recording. `src/lib/Weather.svelte` draws the seasons, `Vine.svelte` the
 flowers and `Wheel.svelte` the season wheel. All of it stops for visitors who ask for reduced motion.
 
+The language button (`src/lib/Tongue.svelte`) offers the original site's nine languages. The translations are in
+`src/lib/tongues`, one file per language, with the English text as the key; change a line there to correct it. They were
+written by an AI and have not been read by native speakers. A line that is missing shows in English.
+
 All sound is the archive's own recordings (`src/lib/sound.svelte.js` only plays and fades them).
 Raga names and descriptions are read from `../src/lib/data`; the rest of the settings are in `src/lib/ragas.js`.
 

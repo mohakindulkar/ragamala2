@@ -11,7 +11,7 @@ paintings=(bhairav-main dipak-main hindol-main malkauns-main megh-main sri-main)
 for p in "${paintings[@]}"; do
   ffmpeg -v error -y -i "$SRC/images/$p.jpg" -vf "scale=-2:1600" -c:v libwebp -quality 82 "$OUT/img/$p.webp"
   # thumbnail for the family tree
-  ffmpeg -v error -y -i "$OUT/img/$p.webp" -vf "scale=200:-1:flags=lanczos" -c:v libwebp -quality 82 "$OUT/img/${p%-main}-small.webp"
+  ffmpeg -v error -y -i "$OUT/img/$p.webp" -vf "scale=320:-1:flags=lanczos" -c:v libwebp -quality 82 "$OUT/img/${p%-main}-small.webp"
   # silent, web-optimised, 1200px tall video loops
   ffmpeg -v error -y -i "$SRC/video/$p.mp4" -an -vf "scale=-2:'min(1200,ih)'" -c:v libx264 -preset slow -crf 27 \
     -pix_fmt yuv420p -movflags +faststart "$OUT/video/$p.mp4"

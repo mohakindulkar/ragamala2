@@ -2,6 +2,7 @@
 	// The season wheel from the original home page. Drag it or tap a season; the hub is the way in.
 	import { RAGAS } from './ragas.js';
 	import { media } from './sound.svelte.js';
+	import { t } from './tongue.svelte.js';
 	import mandala from './art/mandala.svg';
 
 	/** @type {{ index: number, onturn: (i: number) => void, href: string, onenter: (e: MouseEvent) => void }} */
@@ -65,7 +66,7 @@
 			{#each RAGAS as r, i (r.id)}
 				<g
 					transform="rotate({i * 60})" data-i={i} class="season" class:now={i === index}
-					role="button" tabindex="0" aria-pressed={i === index} aria-label="{r.season}, {r.english}"
+					role="button" tabindex="0" aria-pressed={i === index} aria-label="{t(r.season)}, {t(r.english)}"
 					onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onturn(i); } }}
 				>
 					<g clip-path="url(#wedge)">
@@ -73,14 +74,14 @@
 						<path class="veil" d={wedge} fill={r.light} />
 					</g>
 					<path class="edge" d={wedge} />
-					<text><textPath href="#rim" startOffset="50%" text-anchor="middle">{r.season}</textPath></text>
+					<text><textPath href="#rim" startOffset="50%" text-anchor="middle">{t(r.season)}</textPath></text>
 				</g>
 			{/each}
 		</g>
 		<circle r="46" fill="var(--milk)" stroke="var(--sindoor)" />
 		<image class="mandala" href={mandala} x="-46" y="-46" width="92" height="92" />
 	</svg>
-	<a class="hub" {href} onclick={onenter}><span>Enter the music room</span></a>
+	<a class="hub" {href} onclick={onenter}><span>{t('Enter the music room')}</span></a>
 </div>
 
 <style>
@@ -105,6 +106,7 @@
 		background: var(--ink); color: var(--milk); text-decoration: none; font: 5.1cqw/1.14 var(--display); padding: 2cqw;
 		box-shadow: 0 0 0 0.7cqw var(--haldi); transition: background 0.2s, scale 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
 	}
+	:global(html:not([lang='en'])) .hub { font-size: 4.1cqw; }
 	.hub::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 0.8cqw solid var(--haldi); animation: call 2.6s ease-out infinite; }
 	@keyframes call { from { scale: 1; opacity: 0.9; } 70%, to { scale: 1.42; opacity: 0; } }
 	.hub:hover { background: var(--lac); scale: 1.06; }
