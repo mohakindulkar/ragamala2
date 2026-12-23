@@ -147,10 +147,9 @@
 				</div>
 			{/each}
 			{#each leads as { id, label }}
-				<button class="instrument {id}" class:on={sound.ensemble.includes(id)} aria-pressed={sound.ensemble.includes(id)} onclick={() => tap(id)} bind:this={parts[id]}>
+				<button class="instrument {id}" aria-label={label} class:on={sound.ensemble.includes(id)} aria-pressed={sound.ensemble.includes(id)} onclick={() => tap(id)} bind:this={parts[id]}>
 					<img src={media(`img/instrument-${id}.webp`)} alt="" />
 					{#if id === 'sitar'}{@render strung(id)}{/if}
-					<span>{label}</span>
 				</button>
 			{/each}
 		</div>
@@ -240,23 +239,27 @@
 	@keyframes unroll { from { clip-path: inset(-2% -10% 100%); } to { clip-path: inset(-2% -10% -10%); } }
 	@keyframes set-down { from { translate: var(--from); } }
 
-	/* Before anything plays, the two instruments you can tap take turns to stir. */
-	main:not(.playing) button.instrument img { animation: stir 7s 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
-	main:not(.playing) button.flute img { animation-delay: 6.9s; transform-origin: 50% 50%; }
-	@keyframes stir { 0%, 14%, 100% { transform: none; } 3% { transform: rotate(2.6deg); } 7% { transform: rotate(-2deg); } 11% { transform: rotate(1deg); } }
+	/* No labels: before anything plays, the two instruments you can tap take turns to stir. */
+	main:not(.playing) .sitar img { animation: stir 5.5s 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
+	main:not(.playing) .flute img { animation: hop 5.5s 3.5s ease-in-out infinite; }
+	@keyframes stir { 0%, 18%, 100% { transform: none; } 4% { transform: rotate(3deg); } 9% { transform: rotate(-2.4deg); } 14% { transform: rotate(1.2deg); } }
+	@keyframes hop { 0%, 18%, 100% { transform: none; } 4% { transform: translateY(-38%) rotate(-3.5deg); } 9% { transform: translateY(-6%) rotate(2.5deg); } 14% { transform: translateY(-12%) rotate(-1deg); } }
 
-	/* Only the two instruments you can play carry a label. */
-	.instrument span {
-		position: absolute; left: 50%; bottom: 0; translate: -50% 0;
-		padding: 0.2em 0.8em; background: var(--haldi); border: 2px solid var(--sindoor); color: var(--ink);
-		font-size: 1.1875rem; line-height: 1.3; white-space: nowrap; transition: background 0.15s;
+	/* Under the pointer they pop up towards you. */
+	button.instrument { transition: scale 0.4s cubic-bezier(0.2, 1.9, 0.4, 1); }
+	button.instrument::after { content: ''; position: absolute; inset: -0.9rem; } /* a thin flute needs a finger-sized target */
+	button.flute { transform-origin: 50% 50%; }
+	button.flute img { transition: opacity 0.6s, filter 0.3s, translate 0.4s cubic-bezier(0.2, 1.9, 0.4, 1); }
+	main.playing button.instrument:not(.on) img { opacity: 0.6; }
+	button.instrument:focus-visible { outline: 0; box-shadow: none; scale: 1.09; }
+	main button.instrument:focus-visible img { opacity: 1; filter: drop-shadow(0 0 3px var(--ink)) drop-shadow(0 0 9px #fff3b8); }
+	@media (hover: hover) {
+		button.sitar:hover { scale: 1.09; }
+		button.flute:hover { scale: 1.12; }
+		button.flute:hover img { translate: 0 -28%; }
+		main button.instrument:hover img { animation: none; opacity: 1; filter: drop-shadow(0 0.5rem 0.6rem rgb(30 15 0 / 0.45)) drop-shadow(0 0 8px #ffe9a0); }
 	}
-	.sitar span { rotate: -10deg; }
-	.flute span { bottom: auto; top: 80%; }
-	.instrument:not(.on):hover span { background: var(--milk); }
-	.instrument:focus-visible { outline: 0; box-shadow: none; }
-	.instrument:focus-visible span { outline: 3px solid var(--ink); outline-offset: 2px; }
-	.on span { background: var(--ink); color: var(--milk); }
+	button.instrument:active { scale: 0.97; }
 
 	.turn {
 		position: absolute; top: 42%; width: 3.25rem; height: 3.25rem; border-radius: 50%;
@@ -299,9 +302,7 @@
 		.sitar { height: 41%; right: calc(50% - 50cqw - 0.4rem); bottom: 16%; }
 		.pakhawaj { width: 9%; left: 41%; bottom: 21.5%; }
 		.tabla { width: 7.5%; left: 51.5%; bottom: 21.5%; }
-		.flute { width: 13%; left: 43.5%; bottom: 19%; }
-		.instrument span { font-size: 1.0625rem; }
-		.sitar span { left: 30%; bottom: 3%; }
+		.flute { width: 16%; left: 42%; bottom: 17%; }
 		.turn { top: 34%; width: 2.75rem; height: 2.75rem; }
 		.prev { left: 0.5rem; }
 		.next { right: 0.5rem; }

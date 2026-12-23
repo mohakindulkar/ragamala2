@@ -33,6 +33,21 @@ const change = (node) => {
 	return m.tempo ? `Its pace is ${m.tempo}.` : '';
 };
 
+/**
+ * Stories the original data lacks, from how museums describe these raginis' paintings.
+ * Aslekhi is left out on purpose: old lists name her, but no description of her turned up.
+ */
+const STORIES = /** @type {Record<string, string>} */ ({
+	// metmuseum.org/art/collection/search/37857, harvardartmuseums.org/collections/object/216271
+	Bhairavi: 'A young woman worshipping Shiva at a shrine by a lotus pond, offering flowers and singing hymns.',
+	// umma.umich.edu/objects/bilaval-ragini-1980-2-244
+	Bilawali: 'A woman putting on her jewels before a mirror in the early morning, preparing to meet her lover.',
+	// collections.lacma.org/object/98455
+	Punyaki: 'A charitable woman pouring consecrated water over the hands of an ascetic.',
+	// collections.vam.ac.uk/item/O433205, artsandculture.google.com/asset/bangla-ragini/owHspEH6_f1xhg
+	Bangali: 'A woman living as an ascetic, seated by her hermitage with a pet cheetah.'
+});
+
 export const RAGAS = list.map(({ json, drum = 'tabla', ...rest }) => ({
 	id: json.name.toLowerCase(),
 	name: json.name,
@@ -43,7 +58,7 @@ export const RAGAS = list.map(({ json, drum = 'tabla', ...rest }) => ({
 	/** The raga's five raginis, each with its sons, the ragaputras. */
 	raginis: json.children.map((/** @type {any} */ c) => ({
 		name: /** @type {string} */ (c.name),
-		story: /** @type {string} */ (c.description ?? ''),
+		story: /** @type {string} */ (c.description ?? STORIES[c.name] ?? ''),
 		change: change(c),
 		sons: (c.children ?? []).map((/** @type {any} */ s) => ({ name: /** @type {string} */ (s.name), change: change(s) }))
 	})),
